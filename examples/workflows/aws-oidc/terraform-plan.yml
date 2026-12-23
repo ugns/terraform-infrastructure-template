@@ -15,5 +15,6 @@ jobs:
       working-directory: terraform
       aws-authentication: true
       backend-key: ${{ github.repository }}/terraform.tfstate
-      secrets:
+      environment: terraform-deploy
+    secrets:
       TERRAFORM_PLAN_ARTIFACT_PASSWORD: ${{ secrets.TERRAFORM_PLAN_ARTIFACT_PASSWORD }}
