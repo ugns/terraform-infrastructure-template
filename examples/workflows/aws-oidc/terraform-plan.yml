@@ -1,0 +1,20 @@
+name: Terraform plan
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: terraform-infrastructure
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && vars.TERRAFORM_ENABLED == 'true'
+    uses: ugns/reusable-workflows/.github/workflows/terraform-plan.yml@de2969f975475c0011297ff6230e4489acab7a74 # v0.2.0
+    with:
+      working-directory: terraform
+      aws-authentication: true
+      backend-key: ${{ github.repository }}/terraform.tfstate
+      environment: terraform-deploy
+    secrets:
+      TERRAFORM_PLAN_ARTIFACT_PASSWORD: ${{ secrets.TERRAFORM_PLAN_ARTIFACT_PASSWORD }}

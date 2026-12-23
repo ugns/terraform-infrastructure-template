@@ -1,0 +1,49 @@
+name: Terraform plan
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: terraform-infrastructure
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && vars.TERRAFORM_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # Optional AWS state authentication; remove for other backends.
+      - uses: ugns/actions-configure-terraform-aws@5ea37f05a83d433157e2f5c883edaba337cc4ba1
+        with:
+          broker-role: ${{ vars.AWS_TERRAFORM_BROKER_PLAN_ROLE_ARN }}
+          state-role: ${{ vars.AWS_TERRAFORM_STATE_PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+      # Supply the consumer-owned token helper before enabling this example.
+      - name: Authenticate GitHub App
+        id: app-token
+        shell: bash
+        env:
+          APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+        run: python3 .github/scripts/app_token.py terraform
+      - uses: ugns/reusable-workflows/actions/terraform-plan@de2969f975475c0011297ff6230e4489acab7a74 # v0.2.0
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        with:
+          working-directory: terraform
+          environment: terraform-deploy
+          # Remove backend-key when not using the partial S3 backend.
+          backend-key: ${{ github.repository }}/terraform.tfstate
+          plan-artifact-password: ${{ secrets.TERRAFORM_PLAN_ARTIFACT_PASSWORD }}
+      - name: Revoke GitHub App token
+        if: always()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+            GH_TOKEN="$GITHUB_TOKEN" gh api --method DELETE installation/token
+          fi
