@@ -1,0 +1,12 @@
+name: Terraform validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: ugns/reusable-workflows/.github/workflows/terraform-validate.yml@01f96e9c1cf2e18a993b5cbaa31dd4e6b73a6c8c
+    with:
+      working-directory: terraform
