@@ -18,7 +18,7 @@ concurrency:
 jobs:
   apply:
     if: github.ref == 'refs/heads/main' && vars.TERRAFORM_ENABLED == 'true'
-    uses: ugns/reusable-workflows/.github/workflows/terraform-apply.yml@01f96e9c1cf2e18a993b5cbaa31dd4e6b73a6c8c
+    uses: ugns/reusable-workflows/.github/workflows/terraform-apply.yml@de2969f975475c0011297ff6230e4489acab7a74 # v0.2.0
     with:
       working-directory: terraform
       aws-authentication: true

@@ -32,15 +32,19 @@ jobs:
           aws-region: us-east-1
       # Supply the consumer-owned token helper before enabling this example.
       - name: Authenticate GitHub App
+        id: app-token
         shell: bash
         env:
           APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
           APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
         run: python3 .github/scripts/app_token.py terraform
-      - uses: ugns/reusable-workflows/actions/terraform-apply@01f96e9c1cf2e18a993b5cbaa31dd4e6b73a6c8c
+      - uses: ugns/reusable-workflows/actions/terraform-apply@de2969f975475c0011297ff6230e4489acab7a74 # v0.2.0
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         with:
           working-directory: terraform
           environment: terraform-deploy
+          # Remove backend-key when not using the partial S3 backend.
           backend-key: ${{ github.repository }}/terraform.tfstate
           plan-artifact-password: ${{ secrets.TERRAFORM_PLAN_ARTIFACT_PASSWORD }}
           plan-run-id: ${{ inputs.plan_run_id }}
@@ -48,6 +52,8 @@ jobs:
       - name: Revoke GitHub App token
         if: always()
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           if [[ -n "${GITHUB_TOKEN:-}" ]]; then
             GH_TOKEN="$GITHUB_TOKEN" gh api --method DELETE installation/token
