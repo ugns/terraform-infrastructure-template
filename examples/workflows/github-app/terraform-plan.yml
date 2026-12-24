@@ -1,6 +1,22 @@
 name: Terraform plan
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - '.terraform-version'
+      - '.github/workflows/terraform-plan.yml'
+      - '.github/workflows/terraform-apply.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - '.terraform-version'
+      - '.github/workflows/terraform-plan.yml'
+      - '.github/workflows/terraform-apply.yml'
 permissions:
   contents: read
   id-token: write
@@ -9,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   plan:
-    if: github.ref == 'refs/heads/main' && vars.TERRAFORM_ENABLED == 'true'
+    if: vars.TERRAFORM_ENABLED == 'true' && (github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -35,6 +51,7 @@ jobs:
         with:
           working-directory: terraform
           environment: terraform-deploy
+          publish-plan: ${{ github.event_name != 'pull_request' }}
           # Remove backend-key when not using the partial S3 backend.
           backend-key: ${{ github.repository }}/terraform.tfstate
           plan-artifact-password: ${{ secrets.TERRAFORM_PLAN_ARTIFACT_PASSWORD }}
